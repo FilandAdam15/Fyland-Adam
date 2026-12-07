@@ -1,0 +1,6 @@
+{
+  "name": "FISH n KIDS KPI Control",
+  "description": "KPI Control & Performance Tracker synchronized with the FISH n KIDS weekly and monthly monitoring sheet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
