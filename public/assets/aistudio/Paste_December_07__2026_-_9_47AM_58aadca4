@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FISH n KIDS — Operational & KPI Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Glory:wght@600;700&family=Montserrat:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F5F6F8;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EEF0F4;
+      --border-hairline: rgba(15, 23, 42, 0.08);
+      --ink-primary: #111827;
+      --ink-secondary: #4B5563;
+      --ink-muted: #9CA3AF;
+      --accent-blue: #2563EB;
+      --accent-orange: #F97316;
+    }
+
+    html.dark {
+      --bg-canvas: #0B0C0E;
+      --bg-surface: #141619;
+      --bg-subtle: #1D2025;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --ink-primary: #F9FAFB;
+      --ink-secondary: #9CA3AF;
+      --ink-muted: #6B7280;
+      --accent-blue: #3B82F6;
+      --accent-orange: #FB923C;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .font-heading {
+      font-family: 'Glory', sans-serif;
+    }
+
+    .font-metric {
+      font-family: 'Montserrat', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .person-card-active {
+      border-color: var(--accent-blue) !important;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.24), 0 8px 20px -6px rgba(37, 99, 235, 0.16);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 56PX SINGLE-ROW STICKY APP BAR (READ-ONLY) ==================== -->
+  <header class="sticky top-0 z-30 h-14 border-b backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent); border-color: var(--border-hairline);">
+    <div class="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-2">
+
+      <!-- Left: FISH n KIDS Vector Emblem + Brand Title + READ-ONLY VIEW Pill + Sync Status -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden shrink-0" style="background: linear-gradient(135deg, #1E40AF 0%, #2563EB 56%, #F97316 100%);">
+          <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="16.5" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.4"/>
+            <path d="M8.5 21C13 14 22.2 13 28.2 19C25 24.4 16.6 26.2 8.5 21Z" fill="#FFFFFF"/>
+            <path d="M27.2 19L32.8 14.5V23.5L27.2 19Z" fill="#FDBA74"/>
+            <path d="M15.8 15L19.4 11.2L21.4 15.2" fill="#F97316"/>
+            <circle cx="14" cy="19" r="1.45" fill="#1E3A8A"/>
+            <path d="M10.5 28.2C13.5 26.7 16.5 29.7 19.5 28.2C22.5 26.7 25.5 29.7 28.5 28.2" stroke="#BAE6FD" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <span class="font-metric font-bold text-[15px] tracking-tight" style="color: var(--ink-primary);">FISH <span style="color: #F97316;">n</span> KIDS</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-metric font-bold tracking-wider uppercase border" style="background-color: rgba(16, 185, 129, 0.1); color: #059669; border-color: rgba(16, 185, 129, 0.25);">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              READ-ONLY VIEW
+            </span>
+          </div>
+          <div id="syncStatusText" class="text-[10.5px] font-medium truncate max-w-[240px] sm:max-w-[320px]" style="color: var(--ink-muted);">Belum terhubung CSV · Klik Tautan CSV</div>
+        </div>
+      </div>
+
+      <!-- Center (Desktop): View Switcher + Division Filter + Granularity Switcher -->
+      <div class="hidden xl:flex items-center gap-2">
+        <!-- View Tabs -->
+        <div class="flex items-center gap-0.5 p-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+          <button type="button" data-view="beranda" onclick="setActiveView('beranda')" class="view-pill px-3 py-1 rounded-full text-xs font-semibold transition">Beranda</button>
+          <button type="button" data-view="audit" onclick="setActiveView('audit')" class="view-pill px-3 py-1 rounded-full text-xs font-semibold transition">Proyek & Audit</button>
+        </div>
+
+        <!-- Division Filter -->
+        <div class="flex items-center gap-0.5 p-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+          <button type="button" data-div="Semua" onclick="setDivision('Semua')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Semua</button>
+          <button type="button" data-div="Sales" onclick="setDivision('Sales')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Sales</button>
+          <button type="button" data-div="Marketing" onclick="setDivision('Marketing')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Marketing</button>
+          <button type="button" data-div="Production" onclick="setDivision('Production')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Production</button>
+        </div>
+
+        <!-- Global Granularity Switcher -->
+        <div class="flex items-center gap-0.5 p-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+          <button type="button" data-gdur="Weekly" onclick="setGlobalDuration('Weekly')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Weekly</button>
+          <button type="button" data-gdur="Monthly" onclick="setGlobalDuration('Monthly')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Monthly</button>
+          <button type="button" data-gdur="Annually" onclick="setGlobalDuration('Annually')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Annually</button>
+        </div>
+      </div>
+
+      <!-- Right: Tautan CSV + Muat Ulang + Light/Dark Theme Toggle -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openCsvModal()" class="h-8 px-3 rounded-full border text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--ink-primary);">
+          <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span>Tautan CSV</span>
+        </button>
+
+        <button type="button" id="reloadBtn" onclick="syncAllCsvFeeds(true)" class="h-8 px-3 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 hover:opacity-90 transition shadow-xs" style="background-color: var(--accent-blue);">
+          <svg id="reloadIcon" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Muat Ulang</span>
+        </button>
+
+        <button type="button" onclick="toggleTheme()" class="h-8 px-3 rounded-full border text-xs font-semibold flex items-center gap-1.5 hover:opacity-85 transition" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--ink-primary);">
+          <span id="themeDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="themeIconText" class="hidden sm:inline">Terang</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Sub-Bar for Tablet/Mobile Navigation & Controls -->
+    <div class="flex xl:hidden items-center justify-between gap-2 border-t px-4 py-1.5 overflow-x-auto text-xs" style="background-color: var(--bg-surface); border-color: var(--border-hairline);">
+      <div class="flex items-center gap-1 p-0.5 rounded-full shrink-0" style="background-color: var(--bg-subtle);">
+        <button type="button" data-view="beranda" onclick="setActiveView('beranda')" class="view-pill px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Beranda</button>
+        <button type="button" data-view="audit" onclick="setActiveView('audit')" class="view-pill px-2.5 py-0.5 rounded-full text-[11px] font-semibold">Proyek & Audit</button>
+      </div>
+      <div class="flex items-center gap-1 p-0.5 rounded-full shrink-0" style="background-color: var(--bg-subtle);">
+        <button type="button" data-div="Semua" onclick="setDivision('Semua')" class="div-pill px-2 py-0.5 rounded-full text-[11px] font-medium">Semua</button>
+        <button type="button" data-div="Sales" onclick="setDivision('Sales')" class="div-pill px-2 py-0.5 rounded-full text-[11px] font-medium">Sales</button>
+        <button type="button" data-div="Marketing" onclick="setDivision('Marketing')" class="div-pill px-2 py-0.5 rounded-full text-[11px] font-medium">Marketing</button>
+        <button type="button" data-div="Production" onclick="setDivision('Production')" class="div-pill px-2 py-0.5 rounded-full text-[11px] font-medium">Production</button>
+      </div>
+      <div class="flex items-center gap-1 p-0.5 rounded-full shrink-0" style="background-color: var(--bg-subtle);">
+        <button type="button" data-gdur="Weekly" onclick="setGlobalDuration('Weekly')" class="global-dur-pill px-2 py-0.5 rounded-full text-[11px] font-semibold">Weekly</button>
+        <button type="button" data-gdur="Monthly" onclick="setGlobalDuration('Monthly')" class="global-dur-pill px-2 py-0.5 rounded-full text-[11px] font-semibold">Monthly</button>
+        <button type="button" data-gdur="Annually" onclick="setGlobalDuration('Annually')" class="global-dur-pill px-2 py-0.5 rounded-full text-[11px] font-semibold">Annually</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: BERANDA (UNIFIED INTERACTIVE MONITOR) ==================== -->
+  <main id="viewBeranda" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-11 xl:pt-5 pb-10 space-y-5">
+
+    <!-- Unconnected Banner Callout (Auto-hides once CSV data is connected) -->
+    <section id="csvSetupBanner" class="card p-4 border-l-4 flex flex-wrap items-center justify-between gap-3" style="border-left-color: var(--accent-blue);">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5" style="background-color: rgba(37, 99, 235, 0.12); color: var(--accent-blue);">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-heading font-bold text-[15px]">Mode Tanpa Angka Bayangan (Menunggu Tautan CSV Google Sheet)</h2>
+          <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">
+            Seluruh metrik menampilkan <span class="font-metric font-semibold">—</span> / <span class="font-semibold">No Data</span> hingga Anda menghubungkan tautan <strong>Publish to Web (.csv)</strong> dari Google Sheet Anda.
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="openCsvModal()" class="h-8 px-4 rounded-full text-xs font-semibold text-white hover:opacity-90 transition shrink-0" style="background-color: var(--accent-blue);">
+        Hubungkan Tautan CSV
+      </button>
+    </section>
+
+    <!-- 1. TOP 4-CARD PULSE STRIP (12-COLUMN GRID) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+
+      <!-- Card 1 (Action/Risk Focus): Perlu Tindakan -->
+      <div class="lg:col-span-3 card p-4 relative overflow-hidden">
+        <span class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></span>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium" style="color: var(--ink-secondary);">Perlu Tindakan</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/12 text-red-600 dark:text-red-400">Prioritas</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="pulseActionInt" class="font-metric font-bold text-[28px] leading-none">—</span>
+          <span class="font-metric font-semibold text-sm" style="color: var(--ink-muted);">Item</span>
+        </div>
+        <div id="pulseActionSub" class="mt-2 text-[11px] font-medium" style="color: var(--ink-secondary);">
+          — Overdue · — Blocked · — KPI Block
+        </div>
+      </div>
+
+      <!-- Card 2 (Validated KPI): KPI Tervalidasi -->
+      <div class="lg:col-span-3 card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium" style="color: var(--ink-secondary);">KPI Tervalidasi</span>
+          <span id="pulseKpiClaim" class="font-metric text-[10.5px] font-semibold" style="color: var(--ink-muted);">Sheet Klaim: —</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <div class="font-metric font-bold text-[28px] leading-none">
+            <span id="pulseKpiInt">—</span><span id="pulseKpiDec" style="color: var(--ink-muted);"></span>
+          </div>
+          <span id="pulseKpiRatio" class="font-metric text-xs font-semibold" style="color: var(--ink-muted);">— / — Valid</span>
+        </div>
+        <div id="pulseKpiSub" class="mt-2 text-[11px] font-medium" style="color: var(--ink-secondary);">
+          — On Track · — Warning · — Block
+        </div>
+      </div>
+
+      <!-- Card 3 (Data Quality): Data Coverage -->
+      <div class="lg:col-span-3 card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium" style="color: var(--ink-secondary);">Data Coverage</span>
+          <span id="pulseCovTotal" class="font-metric text-[10.5px]" style="color: var(--ink-muted);">13 Indikator</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <div class="font-metric font-bold text-[28px] leading-none">
+            <span id="pulseCovInt">—</span><span id="pulseCovDec" style="color: var(--ink-muted);"></span>
+          </div>
+          <span id="pulseCovRatio" class="font-metric text-xs font-semibold" style="color: var(--ink-muted);">0 / 13 Valid</span>
+        </div>
+        <div id="pulseCovSub" class="mt-2 text-[11px] font-medium" style="color: var(--ink-secondary);">
+          0 Anomali · 13 No Data
+        </div>
+      </div>
+
+      <!-- Card 4 (Active Portfolio): Proyek Aktif -->
+      <div class="lg:col-span-3 card p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium" style="color: var(--ink-secondary);">Proyek Aktif</span>
+          <span id="pulseProjTotal" class="font-metric text-[10.5px]" style="color: var(--ink-muted);">— Total</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="pulseProjInt" class="font-metric font-bold text-[28px] leading-none">—</span>
+          <span class="font-metric font-semibold text-sm" style="color: var(--ink-muted);">On Going</span>
+        </div>
+        <div id="pulseProjSub" class="mt-2 text-[11px] font-medium" style="color: var(--ink-secondary);">
+          — Overdue · — At Risk · — Blocked
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE TEAM MEMBER PORTRAIT STRIP ("Tim & Tugas Individu") -->
+    <section class="card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-heading font-bold text-[17px]">Tim & Tugas Individu</h2>
+          <p class="text-[11.5px]" style="color: var(--ink-secondary);">Klik foto anggota untuk melihat penugasan PIC & pendukung</p>
+        </div>
+        <div class="flex items-center gap-2 text-[11px]" style="color: var(--ink-muted);">
+          <span class="font-metric font-semibold">7 Anggota Terverifikasi</span>
+        </div>
+      </div>
+
+      <!-- 7 Interactive Person Cards Side-by-Side -->
+      <div id="teamPersonGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Inline Expandable Read-Only Task Panel (Appears on click, collapses when clicked again or closed) -->
+      <div id="selectedPersonPanel" class="hidden rounded-xl border p-4 transition-all" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- 3. ELONGATED MOUNTAIN-STYLE GRADIENT AREA LINE CHARTS ("Alur Performa per KPI") -->
+    <section class="space-y-3">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-heading font-bold text-[17px]">Alur Performa per KPI</h2>
+          <p class="text-[11.5px]" style="color: var(--ink-secondary);">Grafik alur tervalidasi · Sorot titik grafik untuk rincian periode</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Division Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1 p-1 rounded-full" style="background-color: var(--bg-subtle);">
+            <button type="button" data-div="Semua" onclick="setDivision('Semua')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Semua</button>
+            <button type="button" data-div="Sales" onclick="setDivision('Sales')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Sales</button>
+            <button type="button" data-div="Marketing" onclick="setDivision('Marketing')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Marketing</button>
+            <button type="button" data-div="Production" onclick="setDivision('Production')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Production</button>
+          </div>
+
+          <!-- Status Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1 p-1 rounded-full" style="background-color: var(--bg-subtle);">
+            <button type="button" data-kstat="Semua" onclick="setKpiStatusFilter('Semua')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Semua</button>
+            <button type="button" data-kstat="On Track" onclick="setKpiStatusFilter('On Track')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">On Track</button>
+            <button type="button" data-kstat="Warning" onclick="setKpiStatusFilter('Warning')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Warning</button>
+            <button type="button" data-kstat="Block" onclick="setKpiStatusFilter('Block')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Block</button>
+            <button type="button" data-kstat="No Data" onclick="setKpiStatusFilter('No Data')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">No Data</button>
+            <button type="button" data-kstat="Invalid" onclick="setKpiStatusFilter('Invalid')" class="kstat-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Invalid</button>
+          </div>
+
+          <!-- Global Granularity Switcher -->
+          <div class="flex items-center gap-0.5 p-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+            <button type="button" data-gdur="Weekly" onclick="setGlobalDuration('Weekly')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Weekly</button>
+            <button type="button" data-gdur="Monthly" onclick="setGlobalDuration('Monthly')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Monthly</button>
+            <button type="button" data-gdur="Annually" onclick="setGlobalDuration('Annually')" class="global-dur-pill px-2.5 py-1 rounded-full text-xs font-semibold transition">Annually</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Elongated Horizontal Mountain Flow Cards -->
+      <div id="kpiMountainList" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 2: PROYEK & AUDIT (READ-ONLY) ==================== -->
+  <main id="viewAudit" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-11 xl:pt-5 pb-10 space-y-5">
+
+    <!-- CSV Connection Diagnostics Panel -->
+    <section class="card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-heading font-bold text-[17px]">Diagnostik Koneksi Google Sheet CSV</h2>
+          <p class="text-[11.5px]" style="color: var(--ink-secondary);">Status pembacaan langsung keempat tab dari tautan Publish-to-Web CSV</p>
+        </div>
+        <button type="button" onclick="openCsvModal()" class="h-8 px-3.5 rounded-full border text-xs font-semibold hover:opacity-85 transition" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--accent-blue);">
+          Atur Tautan CSV
+        </button>
+      </div>
+
+      <div id="csvDiagnosticsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Automated Sheet Anomaly Audit Cards -->
+    <section class="card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="anomalySectionTitle" class="font-heading font-bold text-[17px]">Audit Anomali Otomatis (0)</h2>
+          <p class="text-[11.5px]" style="color: var(--ink-secondary);">Perbandingan label mentah Sheet terhadap kalkulasi sistem secara real-time</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background-color: rgba(124, 58, 237, 0.12); color: #7C3AED;">Audit Read-Only</span>
+      </div>
+
+      <div id="anomalyCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Full Read-Only Table of All Projects -->
+    <section class="card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="portfolioSectionTitle" class="font-heading font-bold text-[17px]">Portofolio Proyek (0)</h2>
+          <p class="text-[11.5px]" style="color: var(--ink-secondary);">Status Sistem vs. Override Sheet · Identitas berbasis Employee ID</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1 p-1 rounded-full" style="background-color: var(--bg-subtle);">
+          <button type="button" data-div="Semua" onclick="setDivision('Semua')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Semua</button>
+          <button type="button" data-div="Sales" onclick="setDivision('Sales')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Sales</button>
+          <button type="button" data-div="Marketing" onclick="setDivision('Marketing')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Marketing</button>
+          <button type="button" data-div="Production" onclick="setDivision('Production')" class="div-pill px-2.5 py-1 rounded-full text-xs font-medium transition">Production</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b text-[11px] uppercase tracking-wider" style="border-color: var(--border-hairline); color: var(--ink-muted);">
+              <th class="py-2.5 pr-3 font-semibold">Proyek</th>
+              <th class="py-2.5 px-3 font-semibold">Divisi</th>
+              <th class="py-2.5 px-3 font-semibold">PIC Utama</th>
+              <th class="py-2.5 px-3 font-semibold">Tim</th>
+              <th class="py-2.5 px-3 font-semibold">Jadwal</th>
+              <th class="py-2.5 px-3 font-semibold">Status Sistem</th>
+              <th class="py-2.5 px-3 font-semibold">Override Sheet</th>
+              <th class="py-2.5 pl-3 font-semibold text-right">Deliverable</th>
+            </tr>
+          </thead>
+          <tbody id="projectAuditTableBody" class="divide-y" style="border-color: var(--border-hairline);">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: KONFIGURASI TAUTAN PUBLISH-TO-WEB CSV ==================== -->
+  <div id="csvConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+    <div class="card w-full max-w-2xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b" style="border-color: var(--border-hairline);">
+        <div>
+          <h3 class="font-heading font-bold text-lg">Konfigurasi Tautan Google Sheet CSV</h3>
+          <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">
+            Sambungkan langsung tanpa Apps Script melalui <strong>File → Bagikan → Publikasikan ke web → pilih tab & format .csv</strong>
+          </p>
+        </div>
+        <button type="button" onclick="closeCsvModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold hover:opacity-75" style="background-color: var(--bg-subtle); color: var(--ink-secondary);">✕</button>
+      </div>
+
+      <div class="p-3 rounded-xl text-[11.5px] space-y-1 border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--ink-secondary);">
+        <div class="font-semibold" style="color: var(--ink-primary);">Tips Konversi Otomatis:</div>
+        <div>Anda dapat menempelkan tautan <code>.../pub?gid=...&single=true&output=csv</code> maupun tautan browser tab biasa <code>.../edit#gid=...</code> — situs otomatis mengubahnya ke format ekspor CSV yang valid.</div>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="inputCsvKpi" class="block font-semibold mb-1">1. KPI Tracker CSV URL <span class="text-red-500">*</span></label>
+          <input id="inputCsvKpi" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=0&single=true&output=csv" class="w-full px-3 py-2 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-primary);" />
+        </div>
+
+        <div>
+          <label for="inputCsvMaster" class="block font-semibold mb-1">2. Master Projects CSV URL</label>
+          <input id="inputCsvMaster" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-primary);" />
+        </div>
+
+        <div>
+          <label for="inputCsvOngoing" class="block font-semibold mb-1">3. On Going Projects CSV URL</label>
+          <input id="inputCsvOngoing" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-primary);" />
+        </div>
+
+        <div>
+          <label for="inputCsvTasks" class="block font-semibold mb-1">4. Filtered Tasks CSV URL</label>
+          <input id="inputCsvTasks" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?gid=...&single=true&output=csv" class="w-full px-3 py-2 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-primary);" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style="border-color: var(--border-hairline);">
+        <button type="button" onclick="clearSavedCsvUrls()" class="h-9 px-3.5 rounded-full border text-xs font-semibold text-red-600 dark:text-red-400 hover:opacity-80 transition" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+          Hapus Tautan
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeCsvModal()" class="h-9 px-4 rounded-full border text-xs font-semibold hover:opacity-80 transition" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--ink-secondary);">
+            Tutup
+          </button>
+          <button type="button" onclick="saveAndSyncCsvUrls()" class="h-9 px-5 rounded-full text-xs font-semibold text-white hover:opacity-90 transition" style="background-color: var(--accent-blue);">
+            Simpan & Sinkronkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING HOVER TOOLTIP & TOAST -->
+  <div id="floatingTooltip" class="fixed z-50 pointer-events-none hidden px-3 py-2 rounded-xl text-[11px] font-medium shadow-lg border" style="background-color: var(--bg-surface); color: var(--ink-primary); border-color: var(--border-hairline);"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 transform translate-y-2 transition-all duration-200 px-4 py-2 rounded-full text-xs font-semibold shadow-lg text-white" style="background-color: #111827;"></div>
+
+  <script>
+    // ============================================================================
+    // 1. CANONICAL 7 TEAM MEMBERS & ALIAS NORMALIZER
+    // ============================================================================
+    const TEAM_MEMBERS = [
+      { id: 'EMP-01', name: 'Melvin Octavilano Adam', division: 'Sales', aliases: ['melvin', 'melvin octavilano', 'melvin octavilano adam', 'emp-01'], bg: '#DBEAFE', skin: '#F5CBA7', hair: '#1E293B', shirt: '#2563EB', glasses: true, hairStyle: 'shortPart' },
+      { id: 'EMP-02', name: 'Anis Rismayanti', division: 'Sales', aliases: ['anis', 'anis rismayanti', 'emp-02'], bg: '#D1FAE5', skin: '#E6B89C', hair: '#1E293B', shirt: '#059669', glasses: false, hairStyle: 'hijabSage' },
+      { id: 'EMP-03', name: 'Siti Sariah', division: 'Sales', aliases: ['siti', 'siti sariah', 'sariah', 'emp-03'], bg: '#EDE9FE', skin: '#F8D5B8', hair: '#292524', shirt: '#7C3AED', glasses: true, hairStyle: 'bobCut' },
+      { id: 'EMP-04', name: 'Febrianti Putri', division: 'Marketing', aliases: ['febri', 'febrianti', 'febrianti putri', 'emp-04'], bg: '#FCE7F3', skin: '#F5CBA7', hair: '#1F2937', shirt: '#DB2777', glasses: false, hairStyle: 'longWave' },
+      { id: 'EMP-05', name: 'Tuti', division: 'Marketing', aliases: ['tuti', 'emp-05'], bg: '#FEF3C7', skin: '#E0AC8B', hair: '#111827', shirt: '#D97706', glasses: false, hairStyle: 'hijabCream' },
+      { id: 'EMP-06', name: 'Karima Fakhral', division: 'Marketing', aliases: ['karima', 'karima fakhral', 'emp-06'], bg: '#E0F2FE', skin: '#F3C6A5', hair: '#1E293B', shirt: '#0284C7', glasses: false, hairStyle: 'bunUp' },
+      { id: 'EMP-07', name: 'Yoliska', division: 'Production', aliases: ['yoliska', 'emp-07'], bg: '#FFEDD5', skin: '#F8D5B8', hair: '#3B2314', shirt: '#EA580C', glasses: false, hairStyle: 'hijabCream' }
+    ];
+
+    const EMP_MAP = Object.fromEntries(TEAM_MEMBERS.map(m => [m.id, m]));
+
+    function normalizeEmployeeId(raw) {
+      if (!raw) return null;
+      const clean = String(raw).trim().toLowerCase();
+      if (!clean) return null;
+      for (const emp of TEAM_MEMBERS) {
+        if (emp.id.toLowerCase() === clean || emp.name.toLowerCase() === clean || emp.aliases.includes(clean)) {
+          return emp.id;
+        }
+      }
+      for (const emp of TEAM_MEMBERS) {
+        if (emp.aliases.some(a => clean.includes(a))) {
+          return emp.id;
+        }
+      }
+      return null;
+    }
+
+    function parseTeamList(raw) {
+      if (!raw) return { ids: [], label: '' };
+      const clean = String(raw).trim();
+      if (!clean) return { ids: [], label: '' };
+      if (/^all\b/i.test(clean) || /^semua\b/i.test(clean)) {
+        return { ids: TEAM_MEMBERS.map(m => m.id), label: 'All (7)' };
+      }
+      const parts = clean.split(/[,;/&|\n]+/).map(s => s.trim()).filter(Boolean);
+      const ids = [];
+      parts.forEach(part => {
+        const id = normalizeEmployeeId(part);
+        if (id && !ids.includes(id)) ids.push(id);
+      });
+      return { ids, label: '' };
+    }
+
+    function renderPersonPortraitSvg(p, sizeClass = 'w-12 h-12') {
+      let backHair = '';
+      let frontHair = '';
+      if (p.hairStyle === 'longWave') {
+        backHair = `<path d="M18 28 C16 42, 18 54, 24 56 L40 56 C46 54, 48 42, 46 28 Z" fill="${p.hair}"/>`;
+        frontHair = `<path d="M20 27 C20 16, 44 16, 44 27 C40 21, 24 21, 20 27 Z" fill="${p.hair}"/>`;
+      } else if (p.hairStyle === 'bobCut') {
+        backHair = `<path d="M19 26 C18 38, 20 46, 24 47 L40 47 C44 46, 46 38, 45 26 Z" fill="${p.hair}"/>`;
+        frontHair = `<path d="M20 26 C21 16, 43 16, 44 26 C38 22, 26 22, 20 26 Z" fill="${p.hair}"/>`;
+      } else if (p.hairStyle === 'hijabCream') {
+        backHair = `<path d="M17 28 C17 14, 47 14, 47 28 L49 52 L15 52 Z" fill="#FFF7ED"/>`;
+        frontHair = `<path d="M20 27 C21 17, 43 17, 44 27 C42 20, 22 20, 20 27 Z" fill="#FED7AA"/>`;
+      } else if (p.hairStyle === 'hijabSage') {
+        backHair = `<path d="M17 28 C17 14, 47 14, 47 28 L49 52 L15 52 Z" fill="#ECFDF5"/>`;
+        frontHair = `<path d="M20 27 C21 17, 43 17, 44 27 C42 20, 22 20, 20 27 Z" fill="#A7F3D0"/>`;
+      } else if (p.hairStyle === 'bunUp') {
+        backHair = `<circle cx="32" cy="13" r="6.5" fill="${p.hair}"/>`;
+        frontHair = `<path d="M20 26 C21 16, 43 16, 44 26 C38 21, 26 21, 20 26 Z" fill="${p.hair}"/>`;
+      } else {
+        frontHair = `<path d="M20 25 C20 15, 44 15, 44 25 C39 19, 25 20, 20 25 Z" fill="${p.hair}"/>`;
+      }
+
+      const glassesSvg = p.glasses ? `
+        <rect x="23.5" y="27.5" width="7" height="5" rx="1.5" stroke="#1E293B" stroke-width="1.3" fill="rgba(255,255,255,0.2)"/>
+        <rect x="33.5" y="27.5" width="7" height="5" rx="1.5" stroke="#1E293B" stroke-width="1.3" fill="rgba(255,255,255,0.2)"/>
+        <line x1="30.5" y1="29.8" x2="33.5" y2="29.8" stroke="#1E293B" stroke-width="1.3"/>
+      ` : '';
+
+      return `
+        <svg viewBox="0 0 64 64" class="${sizeClass} rounded-2xl shrink-0" style="background-color: ${p.bg};" xmlns="http://www.w3.org/2000/svg">
+          ${backHair}
+          <path d="M12 62 C13 48, 22 44, 32 44 C42 44, 51 48, 52 62 Z" fill="${p.shirt}"/>
+          <rect x="28" y="37" width="8" height="9" rx="3" fill="${p.skin}"/>
+          <rect x="21" y="18" width="22" height="23" rx="11" fill="${p.skin}"/>
+          ${frontHair}
+          <circle cx="27" cy="30" r="1.4" fill="#1E293B"/>
+          <circle cx="37" cy="30" r="1.4" fill="#1E293B"/>
+          <path d="M29 35.2 Q32 37.5 35 35.2" stroke="#9A3412" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+          ${glassesSvg}
+        </svg>
+      `;
+    }
+
+    // ============================================================================
+    // 2. BASELINE 13 KPI SCHEMA (ZERO HARDCODED SHADOW NUMBERS -> ALL NULL / NO DATA)
+    // ============================================================================
+    const DEFAULT_WEEKLY_LABELS = [
+      'Dec W1', 'Dec W2', 'Dec W3', 'Dec W4', 'Dec W5',
+      'Jan W1', 'Jan W2', 'Jan W3', 'Jan W4',
+      'Feb W1', 'Feb W2', 'Feb W3'
+    ];
+    const DEFAULT_MONTHLY_LABELS = [
+      'Dec 26', 'Jan 27', 'Feb 27', 'Mar 27', 'Apr 27', 'May 27',
+      'Jun 27', 'Jul 27', 'Aug 27', 'Sep 27', 'Oct 27', 'Nov 27'
+    ];
+    const DEFAULT_ANNUALLY_LABELS = ['2026', '2027', '2028', '2029', '2030', '2031'];
+
+    const BASELINE_KPI_SCHEMA = [
+      { id: 'KPI-01', title: 'Revenue', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'idr', direction: 'higher' },
+      { id: 'KPI-02', title: 'Profit', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'idr', direction: 'higher' },
+      { id: 'KPI-03', title: 'Pcs', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'pcs', direction: 'higher' },
+      { id: 'KPI-04', title: 'Customer Repeat Order Rate', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'pct', direction: 'higher' },
+      { id: 'KPI-05', title: 'New Resellers', division: 'Sales', target: null, unitPeriod: 'Annual', format: 'int', direction: 'higher' },
+      { id: 'KPI-06', title: 'Average Order Value / AOV', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'idr', direction: 'higher' },
+      { id: 'KPI-07', title: 'Marketplace Conversion Rate', division: 'Sales', target: null, unitPeriod: 'Monthly', format: 'pct', direction: 'higher' },
+      { id: 'KPI-08', title: 'Reseller Conversion Rate', division: 'Sales', target: null, unitPeriod: 'Annual', format: 'pct', direction: 'higher' },
+      { id: 'KPI-09', title: 'ROAS', division: 'Marketing', target: null, unitPeriod: 'Monthly', format: 'x', direction: 'higher' },
+      { id: 'KPI-10', title: 'Ads CPC', division: 'Marketing', target: null, unitPeriod: 'Weekly', format: 'idr', direction: 'lower' },
+      { id: 'KPI-11', title: 'Ads CTR', division: 'Marketing', target: null, unitPeriod: 'Weekly', format: 'pct', direction: 'higher' },
+      { id: 'KPI-12', title: 'Material Cost Reduction', division: 'Production', target: null, unitPeriod: 'Weekly', format: 'pct', direction: 'lower' },
+      { id: 'KPI-13', title: 'Reject Rate', division: 'Production', target: null, unitPeriod: 'Weekly', format: 'pct', direction: 'lower' }
+    ];
+
+    function buildEmptyKpiList() {
+      return BASELINE_KPI_SCHEMA.map(base => ({
+        ...base,
+        sheetStatus: '—',
+        achievement: null,
+        rawAchievement: null,
+        prev: null,
+        current: null,
+        flow: null,
+        improvement: null,
+        isFormulaAnomaly: false,
+        anomalyNote: '',
+        weeklyLabels: [...DEFAULT_WEEKLY_LABELS],
+        monthlyLabels: [...DEFAULT_MONTHLY_LABELS],
+        annuallyLabels: [...DEFAULT_ANNUALLY_LABELS],
+        weekly: new Array(DEFAULT_WEEKLY_LABELS.length).fill(null),
+        monthly: new Array(DEFAULT_MONTHLY_LABELS.length).fill(null),
+        annually: new Array(DEFAULT_ANNUALLY_LABELS.length).fill(null)
+      }));
+    }
+
+    // ============================================================================
+    // 3. READ-ONLY VIEW STATE & LOCALSTORAGE CSV CONFIG
+    // ============================================================================
+    const STORAGE_KEY_CSV = 'fnk_csv_urls_v1';
+
+    const viewState = {
+      theme: 'light',
+      activeView: 'beranda',
+      division: 'Semua',
+      kpiStatusFilter: 'Semua',
+      globalDuration: 'Weekly',
+      perKpiDuration: {},
+      selectedPersonId: null,
+      hoveredPoint: {},
+      csvUrls: {
+        kpiTracker: '',
+        masterProjects: '',
+        onGoingProjects: '',
+        filteredTasks: ''
+      },
+      isConnected: false,
+      lastSyncedAt: null,
+      diagnostics: {
+        kpiTracker: { status: 'Belum Diatur', headerRow: null, rowCount: 0, error: '' },
+        masterProjects: { status: 'Belum Diatur', headerRow: null, rowCount: 0, error: '' },
+        onGoingProjects: { status: 'Belum Diatur', headerRow: null, rowCount: 0, error: '' },
+        filteredTasks: { status: 'Belum Diatur', headerRow: null, rowCount: 0, error: '' }
+      },
+      liveKpis: buildEmptyKpiList(),
+      liveProjects: [],
+      liveTasks: [],
+      liveAnomalies: []
+    };
+
+    // ============================================================================
+    // 4. GOOGLE SHEET URL CONVERTER & RFC-4180 CSV PARSER
+    // ============================================================================
+    function normalizeGoogleSheetCsvUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+
+      // Already a published CSV link
+      if (trimmed.includes('output=csv') || trimmed.includes('format=csv')) {
+        return trimmed;
+      }
+
+      // Extract spreadsheet ID & optional gid
+      const idMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const gidMatch = trimmed.match(/[?#&]gid=(\d+)/);
+      const gid = gidMatch ? gidMatch[1] : '0';
+
+      if (idMatch && idMatch[1]) {
+        const sheetId = idMatch[1];
+        // Published web URL (/d/e/2PACX-...) vs standard document ID (/d/1GMK...)
+        if (trimmed.includes('/spreadsheets/d/e/')) {
+          const pubIdMatch = trimmed.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9-_]+)/);
+          if (pubIdMatch && pubIdMatch[1]) {
+            return `https://docs.google.com/spreadsheets/d/e/${pubIdMatch[1]}/pub?gid=${gid}&single=true&output=csv`;
+          }
+        }
+        return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
+      }
+
+      return trimmed;
+    }
+
+    function parseCsvRfc4180(csvText) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      const text = String(csvText || '').replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+
+      return rows.filter(r => r.some(cell => cell !== ''));
+    }
+
+    function detectSmartHeaderRow(matrix, keywords) {
+      if (!matrix || matrix.length === 0) return { headerIndex: 0, headers: [], dataRows: [] };
+
+      let bestIdx = 0;
+      let bestScore = -1;
+      const limit = Math.min(matrix.length, 10);
+
+      for (let r = 0; r < limit; r++) {
+        const cells = matrix[r].map(c => c.toLowerCase());
+        const nonEmpty = cells.filter(c => c !== '').length;
+        const hits = keywords.filter(kw => cells.some(c => c === kw || c.includes(kw))).length;
+        const score = hits * 10 + nonEmpty;
+        if (score > bestScore && nonEmpty >= 3) {
+          bestScore = score;
+          bestIdx = r;
+        }
+      }
+
+      const headers = matrix[bestIdx].map(h => h.trim());
+      const dataRows = matrix.slice(bestIdx + 1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          if (h) obj[h] = r[idx] !== undefined ? r[idx].trim() : '';
+        });
+        return obj;
+      });
+
+      return { headerIndex: bestIdx, headers, dataRows };
+    }
+
+    // ============================================================================
+    // 5. NUMERIC, CURRENCY, DATE & FORMULA ANOMALY PARSERS
+    // ============================================================================
+    function parseFlexibleNumber(raw) {
+      if (raw === null || raw === undefined) return { value: null, isError: false, rawText: '' };
+      const str = String(raw).trim();
+      if (!str || str === '-' || str === '—' || /^n\/a$/i.test(str) || /^no\s*data$/i.test(str)) {
+        return { value: null, isError: false, rawText: str };
+      }
+
+      if (/^#(REF|DIV\/0|VALUE|NAME|N\/A|ERROR|NUM)!?/i.test(str) || /err/i.test(str)) {
+        return { value: null, isError: true, rawText: str };
+      }
+
+      let cleaned = str.replace(/rp\.?/gi, '').replace(/pcs/gi, '').replace(/[%x]/gi, '').trim();
+      if (!cleaned) return { value: null, isError: false, rawText: str };
+
+      // Handle Indonesian dot-thousand & comma-decimal vs US comma-thousand & dot-decimal
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
+        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+      } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned)) {
+        cleaned = cleaned.replace(/,/g, '');
+      } else if (/^-?\d+,\d+$/.test(cleaned)) {
+        cleaned = cleaned.replace(',', '.');
+      }
+
+      const num = Number(cleaned);
+      if (Number.isNaN(num) || !Number.isFinite(num)) {
+        return { value: null, isError: false, rawText: str };
+      }
+
+      // Formula anomaly guard (>10,000% or extreme percentage spike)
+      const isPct = str.includes('%');
+      const isExtremePct = isPct && Math.abs(num) > 10000;
+      return { value: num, isError: isExtremePct, rawText: str };
+    }
+
+    function parseFlexibleDate(raw) {
+      if (!raw) return null;
+      const str = String(raw).trim();
+      if (!str || str === '-' || str === '—') return null;
+
+      const months = {
+        jan: 0, januari: 0, january: 0,
+        feb: 1, februari: 1, february: 1,
+        mar: 2, maret: 2, march: 2,
+        apr: 3, april: 3,
+        mei: 4, may: 4,
+        jun: 5, juni: 5, june: 5,
+        jul: 6, juli: 6, july: 6,
+        agu: 7, agt: 7, agustus: 7, aug: 7, august: 7,
+        sep: 8, sept: 8, september: 8,
+        okt: 9, oktober: 9, oct: 9, october: 9,
+        nov: 10, november: 10,
+        des: 11, desember: 11, dec: 11, december: 11
+      };
+
+      // Pattern: "01 Dec 2026" or "1 Des 2026"
+      const dmyText = str.match(/^(\d{1,2})[\s\-\/]+([a-zA-Z]+)[\s\-\/,]+(\d{2,4})$/);
+      if (dmyText) {
+        const d = parseInt(dmyText[1], 10);
+        const m = months[dmyText[2].toLowerCase()];
+        let y = parseInt(dmyText[3], 10);
+        if (y < 100) y += 2000;
+        if (m !== undefined) return new Date(y, m, d);
+      }
+
+      // Pattern: ISO "2026-12-01"
+      const iso = str.match(/^(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})/);
+      if (iso) {
+        return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+      }
+
+      // Pattern: "01/12/2026" (DD/MM/YYYY)
+      const dmyNum = str.match(/^(\d{1,2})[\-\/](\d{1,2})[\-\/](\d{4})$/);
+      if (dmyNum) {
+        return new Date(parseInt(dmyNum[3], 10), parseInt(dmyNum[2], 10) - 1, parseInt(dmyNum[1], 10));
+      }
+
+      const parsed = new Date(str);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function formatDisplayDate(dateObj, fallbackText) {
+      if (!dateObj) return fallbackText || '—';
+      const monNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      return `${dd} ${monNames[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function getFieldByAliases(rowObj, aliases) {
+      const keys = Object.keys(rowObj);
+      for (const alias of aliases) {
+        const lowerAlias = alias.toLowerCase();
+        const exactKey = keys.find(k => k.trim().toLowerCase() === lowerAlias);
+        if (exactKey && rowObj[exactKey] !== '') return rowObj[exactKey];
+      }
+      for (const alias of aliases) {
+        const lowerAlias = alias.toLowerCase();
+        const partialKey = keys.find(k => k.trim().toLowerCase().includes(lowerAlias));
+        if (partialKey && rowObj[partialKey] !== '') return rowObj[partialKey];
+      }
+      return '';
+    }
+
+    // ============================================================================
+    // 6. TRANSFORM CSV TABLES INTO DASHBOARD DOMAIN MODELS
+    // ============================================================================
+    function transformKpiRows(headers, rows) {
+      const baseList = buildEmptyKpiList();
+      if (!rows || rows.length === 0) return baseList;
+
+      // Identify weekly, monthly, and annual period columns dynamically from headers
+      const weeklyCols = headers.filter(h => /\b(dec|jan|feb|mar|apr|may|mei|jun|jul|aug|agu|sep|oct|okt|nov|des)\s*w\d+/i.test(h) || /^w\d+/i.test(h));
+      const monthlyCols = headers.filter(h => /^(dec|jan|feb|mar|apr|may|mei|jun|jul|aug|agu|sep|oct|okt|nov|des)\s*\d{2,4}$/i.test(h));
+      const annuallyCols = headers.filter(h => /^20\d{2}$/.test(h));
+
+      rows.forEach((row, idx) => {
+        const rawId = getFieldByAliases(row, ['kpi id', 'id', 'kode']);
+        const rawTitle = getFieldByAliases(row, ['kpi', 'indicator', 'indikator', 'metric', 'nama kpi']);
+        if (!rawTitle && !rawId) return;
+
+        // Match against baseline 13 KPIs by ID or title, or append new KPI if beyond 13
+        let targetKpi = baseList.find(b =>
+          (rawId && b.id.toLowerCase() === rawId.toLowerCase()) ||
+          (rawTitle && b.title.toLowerCase() === rawTitle.toLowerCase()) ||
+          (rawTitle && b.title.toLowerCase().includes(rawTitle.toLowerCase())) ||
+          (rawTitle && rawTitle.toLowerCase().includes(b.title.toLowerCase()))
+        );
+
+        if (!targetKpi) {
+          targetKpi = {
+            id: rawId || `KPI-${String(baseList.length + 1).padStart(2, '0')}`,
+            title: rawTitle || `Indikator ${idx + 1}`,
+            division: 'Sales',
+            target: null,
+            unitPeriod: 'Monthly',
+            format: 'int',
+            direction: 'higher',
+            sheetStatus: '—',
+            achievement: null,
+            rawAchievement: null,
+            prev: null,
+            current: null,
+            flow: null,
+            improvement: null,
+            isFormulaAnomaly: false,
+            anomalyNote: '',
+            weeklyLabels: [...DEFAULT_WEEKLY_LABELS],
+            monthlyLabels: [...DEFAULT_MONTHLY_LABELS],
+            annuallyLabels: [...DEFAULT_ANNUALLY_LABELS],
+            weekly: new Array(DEFAULT_WEEKLY_LABELS.length).fill(null),
+            monthly: new Array(DEFAULT_MONTHLY_LABELS.length).fill(null),
+            annually: new Array(DEFAULT_ANNUALLY_LABELS.length).fill(null)
+          };
+          baseList.push(targetKpi);
+        }
+
+        const divRaw = getFieldByAliases(row, ['division', 'divisi', 'department']);
+        if (divRaw) {
+          if (/sales/i.test(divRaw)) targetKpi.division = 'Sales';
+          else if (/market/i.test(divRaw)) targetKpi.division = 'Marketing';
+          else if (/prod/i.test(divRaw)) targetKpi.division = 'Production';
+        }
+
+        const freqRaw = getFieldByAliases(row, ['frequency', 'periode', 'period', 'frekuensi']);
+        if (freqRaw) targetKpi.unitPeriod = freqRaw;
+
+        const sheetStatRaw = getFieldByAliases(row, ['status', 'sheet status', 'rag']);
+        if (sheetStatRaw) targetKpi.sheetStatus = sheetStatRaw;
+
+        const targetRaw = getFieldByAliases(row, ['target', 'goal']);
+        const parsedTarget = parseFlexibleNumber(targetRaw);
+        if (parsedTarget.value !== null) {
+          targetKpi.target = parsedTarget.value;
+          if (targetRaw.includes('%')) targetKpi.format = 'pct';
+          else if (/rp/i.test(targetRaw)) targetKpi.format = 'idr';
+          else if (/pcs/i.test(targetRaw)) targetKpi.format = 'pcs';
+          else if (/x/i.test(targetRaw)) targetKpi.format = 'x';
+        }
+
+        const achRaw = getFieldByAliases(row, ['achievement', 'actual', 'aktual', 'capaian', 'realisasi', 'current']);
+        const parsedAch = parseFlexibleNumber(achRaw);
+        targetKpi.rawAchievement = achRaw;
+
+        if (parsedAch.isError) {
+          targetKpi.isFormulaAnomaly = true;
+          targetKpi.achievement = achRaw;
+          targetKpi.anomalyNote = `Sheet: ${achRaw}`;
+        } else if (parsedAch.value !== null) {
+          targetKpi.achievement = parsedAch.value;
+        }
+
+        const prevRaw = getFieldByAliases(row, ['prev', 'previous', 'sebelumnya']);
+        const parsedPrev = parseFlexibleNumber(prevRaw);
+        if (parsedPrev.value !== null) targetKpi.prev = parsedPrev.value;
+
+        const currRaw = getFieldByAliases(row, ['curr', 'current', 'saat ini']);
+        const parsedCurr = parseFlexibleNumber(currRaw);
+        if (parsedCurr.value !== null) targetKpi.current = parsedCurr.value;
+        else if (parsedAch.value !== null) targetKpi.current = parsedAch.value;
+
+        const flowRaw = getFieldByAliases(row, ['flow', 'mom', 'wow', 'growth']);
+        if (flowRaw) targetKpi.flow = flowRaw;
+
+        const imprRaw = getFieldByAliases(row, ['improvement', 'impr', 'attainment']);
+        if (imprRaw) targetKpi.improvement = imprRaw;
+
+        // Populate Weekly Series
+        if (weeklyCols.length > 0) {
+          targetKpi.weeklyLabels = weeklyCols;
+          targetKpi.weekly = weeklyCols.map(col => {
+            const p = parseFlexibleNumber(row[col]);
+            return p.isError ? null : p.value;
+          });
+        }
+
+        // Populate Monthly Series
+        if (monthlyCols.length > 0) {
+          targetKpi.monthlyLabels = monthlyCols;
+          targetKpi.monthly = monthlyCols.map(col => {
+            const p = parseFlexibleNumber(row[col]);
+            return p.isError ? null : p.value;
+          });
+        } else if (targetKpi.weekly.some(v => v !== null)) {
+          // Derive monthly buckets from Dec W1..W5 and Jan W1..W4 if explicit monthly columns are absent
+          const decSlice = targetKpi.weekly.slice(0, 5).filter(v => v !== null);
+          const janSlice = targetKpi.weekly.slice(5, 9).filter(v => v !== null);
+          const agg = (arr) => {
+            if (!arr.length) return null;
+            const sum = arr.reduce((a, b) => a + b, 0);
+            return (targetKpi.format === 'pct' || targetKpi.format === 'x') ? Number((sum / arr.length).toFixed(2)) : sum;
+          };
+          targetKpi.monthly[0] = agg(decSlice);
+          targetKpi.monthly[1] = agg(janSlice);
+        }
+
+        // Populate Annual Series
+        if (annuallyCols.length > 0) {
+          targetKpi.annuallyLabels = annuallyCols;
+          targetKpi.annually = annuallyCols.map(col => {
+            const p = parseFlexibleNumber(row[col]);
+            return p.isError ? null : p.value;
+          });
+        } else if (targetKpi.monthly.some(v => v !== null)) {
+          const validMonths = targetKpi.monthly.filter(v => v !== null);
+          const sum = validMonths.reduce((a, b) => a + b, 0);
+          targetKpi.annually[0] = (targetKpi.format === 'pct' || targetKpi.format === 'x')
+            ? Number((sum / validMonths.length).toFixed(2))
+            : sum;
+        }
+
+        // Auto-compute Flow & Improvement if omitted in CSV
+        const activeWeekly = targetKpi.weekly.filter(v => v !== null);
+        if (!targetKpi.flow && activeWeekly.length >= 2) {
+          const pVal = activeWeekly[activeWeekly.length - 2];
+          const cVal = activeWeekly[activeWeekly.length - 1];
+          if (pVal !== 0) {
+            const delta = ((cVal - pVal) / Math.abs(pVal)) * 100;
+            targetKpi.flow = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`;
+          } else {
+            targetKpi.flow = '0.0%';
+          }
+        }
+        if (!targetKpi.improvement && targetKpi.achievement !== null && targetKpi.target !== null && targetKpi.target !== 0) {
+          const ratio = (targetKpi.achievement / Math.abs(targetKpi.target)) * 100;
+          targetKpi.improvement = `+${ratio.toFixed(1)}%`;
+        }
+      });
+
+      return baseList;
+    }
+
+    function transformProjectsAndTasks(masterRows, ongoingRows, taskRows) {
+      const mergedMap = new Map();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const upsertProject = (row, sourceTag, index) => {
+        const name = getFieldByAliases(row, ['project', 'nama project', 'proyek', 'project name', 'task', 'nama tugas']);
+        if (!name) return;
+
+        const key = name.trim().toLowerCase();
+        const existing = mergedMap.get(key) || {};
+
+        const divRaw = getFieldByAliases(row, ['division', 'divisi', 'department']) || existing.division || 'Sales';
+        let division = 'Sales';
+        if (/market/i.test(divRaw)) division = 'Marketing';
+        else if (/prod/i.test(divRaw)) division = 'Production';
+
+        const picRaw = getFieldByAliases(row, ['pic', 'pic utama', 'owner', 'lead', 'assignee']);
+        const picId = normalizeEmployeeId(picRaw) || existing.pic || 'EMP-01';
+
+        const teamRaw = getFieldByAliases(row, ['team', 'tim', 'member', 'anggota', 'support']);
+        const parsedTeam = teamRaw ? parseTeamList(teamRaw) : { ids: existing.team || [], label: existing.teamLabel || '' };
+
+        const createdRaw = getFieldByAliases(row, ['created', 'created date', 'tanggal buat']) || existing.created || '—';
+        const startRaw = getFieldByAliases(row, ['start', 'start date', 'mulai']) || existing.start || '';
+        const deadlineRaw = getFieldByAliases(row, ['deadline', 'due', 'due date', 'tenggat', 'end date']) || existing.deadline || '';
+
+        const startDateObj = parseFlexibleDate(startRaw);
+        const deadlineDateObj = parseFlexibleDate(deadlineRaw);
+
+        const priority = getFieldByAliases(row, ['priority', 'prioritas']) || existing.priority || 'Medium';
+        const overrideRaw = getFieldByAliases(row, ['override', 'manual status', 'status override']) || existing.override || 'Auto';
+        const sheetStatusRaw = getFieldByAliases(row, ['status', 'sheet status', 'progress']) || existing.sheetStatus || 'On Going';
+        const linkRaw = getFieldByAliases(row, ['link', 'deliverable', 'url', 'drive']) || existing.link || '';
+
+        // Honest Backend Status & Anomaly Evaluation
+        let daysLeft = 0;
+        if (deadlineDateObj) {
+          daysLeft = Math.round((deadlineDateObj.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        }
+
+        const isDoneOverride = /done|selesai|complete/i.test(overrideRaw) || /done|selesai|complete/i.test(sheetStatusRaw);
+        const isBlockedOverride = /block|kendala|terhambat/i.test(overrideRaw) || /block|kendala|terhambat/i.test(sheetStatusRaw);
+        const isToDoOverride = /to\s*do|belum/i.test(overrideRaw) || /to\s*do|belum/i.test(sheetStatusRaw);
+
+        let systemStatus = 'On Going';
+        let anomalyNote = '';
+
+        if (isDoneOverride) {
+          systemStatus = 'Done';
+          if (startDateObj && startDateObj.getTime() > today.getTime()) {
+            anomalyNote = `Override Done sebelum Start Date ${formatDisplayDate(startDateObj, startRaw)}`;
+          }
+        } else if (isBlockedOverride) {
+          systemStatus = 'Blocked';
+          if (startDateObj && startDateObj.getTime() > today.getTime()) {
+            anomalyNote = `Override Blocked sebelum Start Date ${formatDisplayDate(startDateObj, startRaw)}`;
+          }
+        } else if (deadlineDateObj && daysLeft < 0) {
+          systemStatus = 'Overdue';
+          anomalyNote = `Deadline ${formatDisplayDate(deadlineDateObj, deadlineRaw)} lewat · Sheet ${sheetStatusRaw}`;
+        } else if (isToDoOverride && startDateObj && startDateObj.getTime() <= today.getTime()) {
+          systemStatus = 'At Risk';
+          anomalyNote = `Override To Do lewat Start Date ${formatDisplayDate(startDateObj, startRaw)}`;
+        } else if (deadlineDateObj && daysLeft <= 5) {
+          systemStatus = 'At Risk';
+          anomalyNote = `Sisa ${daysLeft} hari menuju deadline`;
+        } else if (startDateObj && startDateObj.getTime() > today.getTime()) {
+          systemStatus = 'To Do';
+        }
+
+        mergedMap.set(key, {
+          id: existing.id || `PRJ-${String(mergedMap.size + 1).padStart(2, '0')}`,
+          name,
+          created: createdRaw,
+          start: formatDisplayDate(startDateObj, startRaw),
+          deadline: formatDisplayDate(deadlineDateObj, deadlineRaw),
+          daysLeft,
+          division,
+          pic: picId,
+          team: parsedTeam.ids,
+          teamLabel: parsedTeam.label,
+          priority,
+          override: overrideRaw,
+          sheetStatus: sheetStatusRaw,
+          systemStatus,
+          anomalyNote,
+          link: linkRaw,
+          sourceTag
+        });
+      };
+
+      masterRows.forEach((r, i) => upsertProject(r, 'Master Projects', i));
+      ongoingRows.forEach((r, i) => upsertProject(r, 'On Going Projects', i));
+
+      // Also parse Filtered Tasks if provided (merged into employee tasks or project list)
+      const tasks = [];
+      taskRows.forEach((r, i) => {
+        const taskTitle = getFieldByAliases(r, ['task', 'nama tugas', 'aktivitas', 'pekerjaan', 'project']);
+        if (!taskTitle) return;
+        const picRaw = getFieldByAliases(r, ['pic', 'assignee', 'owner', 'nama']);
+        const picId = normalizeEmployeeId(picRaw) || 'EMP-01';
+        const statusRaw = getFieldByAliases(r, ['status', 'progress']) || 'On Going';
+        const deadlineRaw = getFieldByAliases(r, ['deadline', 'due', 'tenggat']) || '—';
+        const divRaw = getFieldByAliases(r, ['division', 'divisi']) || EMP_MAP[picId]?.division || 'Sales';
+        tasks.push({
+          id: `TSK-${i + 1}`,
+          name: taskTitle,
+          pic: picId,
+          team: [],
+          division: divRaw,
+          priority: getFieldByAliases(r, ['priority', 'prioritas']) || 'Medium',
+          start: getFieldByAliases(r, ['start', 'mulai']) || '—',
+          deadline: deadlineRaw,
+          daysLeft: 0,
+          override: 'Auto',
+          sheetStatus: statusRaw,
+          systemStatus: /done|selesai/i.test(statusRaw) ? 'Done' : /block/i.test(statusRaw) ? 'Blocked' : 'On Going',
+          anomalyNote: 'Dari tab Filtered Tasks',
+          link: getFieldByAliases(r, ['link', 'url']) || ''
+        });
+      });
+
+      return {
+        projects: Array.from(mergedMap.values()),
+        tasks
+      };
+    }
+
+    // ============================================================================
+    // 7. LIVE CSV FETCH & SYNCHRONIZATION PIPELINE
+    // ============================================================================
+    async function fetchSingleCsvFeed(key, url, keywords) {
+      const cleanUrl = normalizeGoogleSheetCsvUrl(url);
+      if (!cleanUrl) {
+        viewState.diagnostics[key] = { status: 'Belum Diatur', headerRow: null, rowCount: 0, error: '' };
+        return { headers: [], rows: [] };
+      }
+
+      try {
+        const cacheBuster = (cleanUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+        const res = await fetch(cleanUrl + cacheBuster, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} (${res.statusText || 'Gagal mengakses URL'})`);
+        }
+
+        const text = await res.text();
+        if (/^\s*<!doctype html/i.test(text) || /<html/i.test(text.slice(0, 300))) {
+          throw new Error('URL mengembalikan halaman HTML, bukan CSV. Pastikan Sheet sudah dipublikasikan sebagai .csv.');
+        }
+
+        const matrix = parseCsvRfc4180(text);
+        const { headerIndex, headers, dataRows } = detectSmartHeaderRow(matrix, keywords);
+
+        viewState.diagnostics[key] = {
+          status: 'Terhubung',
+          headerRow: headerIndex + 1,
+          rowCount: dataRows.length,
+          error: ''
+        };
+
+        return { headers, rows: dataRows };
+      } catch (err) {
+        viewState.diagnostics[key] = {
+          status: 'Gagal',
+          headerRow: null,
+          rowCount: 0,
+          error: err.message || 'Gagal memuat CSV'
+        };
+        return { headers: [], rows: [] };
+      }
+    }
+
+    async function syncAllCsvFeeds(showSuccessToast = false) {
+      const urls = viewState.csvUrls;
+      const hasAnyUrl = Object.values(urls).some(u => String(u || '').trim() !== '');
+      const statusEl = document.getElementById('syncStatusText');
+      const reloadIcon = document.getElementById('reloadIcon');
+
+      if (!hasAnyUrl) {
+        viewState.isConnected = false;
+        viewState.liveKpis = buildEmptyKpiList();
+        viewState.liveProjects = [];
+        viewState.liveTasks = [];
+        viewState.liveAnomalies = [];
+        statusEl.textContent = 'Belum terhubung CSV · Klik Tautan CSV';
+        document.getElementById('csvSetupBanner')?.classList.remove('hidden');
+        renderAllSections();
+        return;
+      }
+
+      reloadIcon?.classList.add('animate-spin');
+      statusEl.textContent = 'Menarik data CSV dari Google Sheet...';
+
+      const [kpiFeed, masterFeed, ongoingFeed, tasksFeed] = await Promise.all([
+        fetchSingleCsvFeed('kpiTracker', urls.kpiTracker, ['kpi', 'target', 'pic', 'frequency', 'achievement', 'actual']),
+        fetchSingleCsvFeed('masterProjects', urls.masterProjects, ['project', 'status', 'division', 'pic']),
+        fetchSingleCsvFeed('onGoingProjects', urls.onGoingProjects, ['project', 'start', 'deadline', 'pic']),
+        fetchSingleCsvFeed('filteredTasks', urls.filteredTasks, ['task', 'project', 'pic', 'status'])
+      ]);
+
+      reloadIcon?.classList.remove('animate-spin');
+
+      const anySuccess = Object.values(viewState.diagnostics).some(d => d.status === 'Terhubung');
+      viewState.isConnected = anySuccess;
+
+      if (anySuccess) {
+        viewState.liveKpis = transformKpiRows(kpiFeed.headers, kpiFeed.rows);
+        const { projects, tasks } = transformProjectsAndTasks(masterFeed.rows, ongoingFeed.rows, tasksFeed.rows);
+        viewState.liveProjects = projects;
+        viewState.liveTasks = tasks;
+
+        // Collect all anomalies across KPIs & Projects
+        const anomalies = [];
+        viewState.liveKpis.forEach(k => {
+          if (k.isFormulaAnomaly) {
+            anomalies.push({
+              code: `${k.id} · Anomali Rumus`,
+              title: k.title,
+              detail: k.anomalyNote || `Nilai Sheet tidak wajar: ${k.rawAchievement}`,
+              severity: 'red'
+            });
+          }
+        });
+        viewState.liveProjects.forEach(p => {
+          if (p.anomalyNote) {
+            anomalies.push({
+              code: `${p.id} · ${p.systemStatus}`,
+              title: p.name,
+              detail: p.anomalyNote,
+              severity: p.systemStatus === 'Overdue' ? 'red' : 'amber'
+            });
+          }
+        });
+        viewState.liveAnomalies = anomalies;
+
+        const now = new Date();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const stamp = `${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()} · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        viewState.lastSyncedAt = stamp;
+        statusEl.textContent = `Sync CSV · ${stamp}`;
+        document.getElementById('csvSetupBanner')?.classList.add('hidden');
+
+        if (showSuccessToast) showToast('Data CSV berhasil diperbarui');
+      } else {
+        statusEl.textContent = 'Gagal membaca CSV · Periksa Tautan CSV';
+        if (showSuccessToast) showToast('Gagal menarik CSV — cek izin publikasi Sheet');
+      }
+
+      renderAllSections();
+    }
+
+    // ============================================================================
+    // 8. MODAL HANDLERS & LOCALSTORAGE PERSISTENCE
+    // ============================================================================
+    function loadSavedCsvUrls() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CSV);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          viewState.csvUrls = {
+            kpiTracker: parsed.kpiTracker || '',
+            masterProjects: parsed.masterProjects || '',
+            onGoingProjects: parsed.onGoingProjects || '',
+            filteredTasks: parsed.filteredTasks || ''
+          };
+        }
+      } catch (e) {
+        // Ignore storage read errors
+      }
+    }
+
+    function openCsvModal() {
+      document.getElementById('inputCsvKpi').value = viewState.csvUrls.kpiTracker || '';
+      document.getElementById('inputCsvMaster').value = viewState.csvUrls.masterProjects || '';
+      document.getElementById('inputCsvOngoing').value = viewState.csvUrls.onGoingProjects || '';
+      document.getElementById('inputCsvTasks').value = viewState.csvUrls.filteredTasks || '';
+
+      const modal = document.getElementById('csvConfigModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCsvModal() {
+      const modal = document.getElementById('csvConfigModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAndSyncCsvUrls() {
+      viewState.csvUrls = {
+        kpiTracker: normalizeGoogleSheetCsvUrl(document.getElementById('inputCsvKpi').value),
+        masterProjects: normalizeGoogleSheetCsvUrl(document.getElementById('inputCsvMaster').value),
+        onGoingProjects: normalizeGoogleSheetCsvUrl(document.getElementById('inputCsvOngoing').value),
+        filteredTasks: normalizeGoogleSheetCsvUrl(document.getElementById('inputCsvTasks').value)
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY_CSV, JSON.stringify(viewState.csvUrls));
+      } catch (e) {
+        // Ignore storage write errors
+      }
+
+      closeCsvModal();
+      syncAllCsvFeeds(true);
+    }
+
+    function clearSavedCsvUrls() {
+      viewState.csvUrls = { kpiTracker: '', masterProjects: '', onGoingProjects: '', filteredTasks: '' };
+      try {
+        localStorage.removeItem(STORAGE_KEY_CSV);
+      } catch (e) {
+        // Ignore
+      }
+      document.getElementById('inputCsvKpi').value = '';
+      document.getElementById('inputCsvMaster').value = '';
+      document.getElementById('inputCsvOngoing').value = '';
+      document.getElementById('inputCsvTasks').value = '';
+      closeCsvModal();
+      syncAllCsvFeeds(false);
+      showToast('Tautan CSV dihapus');
+    }
+
+    // ============================================================================
+    // 9. HONEST KPI EVALUATION & FORMATTING HELPERS
+    // ============================================================================
+    function evaluateKpi(kpi) {
+      if (kpi.isFormulaAnomaly) {
+        return { status: 'Invalid', badgeText: 'Invalid Rumus', attainmentPct: null };
+      }
+
+      // Distinguish numeric 0 (valid!) from null/empty ("No Data")
+      if (kpi.achievement === null || kpi.achievement === undefined || Number.isNaN(Number(kpi.achievement))) {
+        return { status: 'No Data', badgeText: 'No Data', attainmentPct: null };
+      }
+
+      const ach = Number(kpi.achievement);
+      const tgt = kpi.target !== null && kpi.target !== undefined ? Number(kpi.target) : null;
+
+      if (tgt === null || Number.isNaN(tgt)) {
+        return { status: 'On Track', badgeText: 'On Track', attainmentPct: 100 };
+      }
+
+      let attainment = 0;
+      if (kpi.direction === 'higher') {
+        attainment = tgt !== 0 ? (ach / tgt) * 100 : (ach >= 0 ? 100 : 0);
+      } else {
+        // Lower is better (e.g. Ads CPC <= 1500, Reject Rate <= 10% -> numeric 0 is 100% On Track)
+        if (ach <= tgt) {
+          attainment = 100;
+        } else {
+          attainment = tgt !== 0 ? (tgt / ach) * 100 : 0;
+        }
+      }
+
+      let status = 'Block';
+      if (attainment >= 100) status = 'On Track';
+      else if (attainment >= 70) status = 'Warning';
+
+      return { status, badgeText: status, attainmentPct: attainment };
+    }
+
+    function formatValue(val, fmt) {
+      if (val === null || val === undefined) return 'No Data';
+      if (typeof val === 'string') return val;
+      const num = Number(val);
+      if (Number.isNaN(num)) return 'No Data';
+      if (fmt === 'idr') return `Rp ${Math.round(num).toLocaleString('id-ID')}`;
+      if (fmt === 'pcs') return `${Math.round(num).toLocaleString('id-ID')} pcs`;
+      if (fmt === 'pct') return `${num.toFixed(1)}%`;
+      if (fmt === 'x') return `${num.toFixed(1)}x`;
+      return `${Math.round(num).toLocaleString('id-ID')}`;
+    }
+
+    function formatSplitHeadline(kpi) {
+      if (kpi.isFormulaAnomaly) {
+        return { intPart: String(kpi.achievement), decPart: '' };
+      }
+      if (kpi.achievement === null || kpi.achievement === undefined || Number.isNaN(Number(kpi.achievement))) {
+        return { intPart: '—', decPart: '' };
+      }
+      const val = Number(kpi.achievement);
+      if (kpi.format === 'idr') {
+        if (Math.abs(val) >= 1000000) {
+          const jt = (val / 1000000).toFixed(2);
+          const [i, d] = jt.split('.');
+          return { intPart: `Rp ${i}`, decPart: `.${d} Jt` };
+        }
+        return { intPart: `Rp ${Math.round(val).toLocaleString('id-ID')}`, decPart: '' };
+      }
+      if (kpi.format === 'pcs') {
+        return { intPart: Math.round(val).toLocaleString('id-ID'), decPart: ' pcs' };
+      }
+      if (kpi.format === 'pct') {
+        const [i, d] = val.toFixed(1).split('.');
+        return { intPart: i, decPart: `.${d}%` };
+      }
+      if (kpi.format === 'x') {
+        const [i, d] = val.toFixed(1).split('.');
+        return { intPart: i, decPart: `.${d}x` };
+      }
+      return { intPart: `${Math.round(val).toLocaleString('id-ID')}`, decPart: '' };
+    }
+
+    function statusPillHtml(statusText) {
+      const map = {
+        'On Track': 'background-color: rgba(16, 185, 129, 0.14); color: #059669;',
+        'Done': 'background-color: rgba(16, 185, 129, 0.14); color: #059669;',
+        'Warning': 'background-color: rgba(245, 158, 11, 0.16); color: #D97706;',
+        'At Risk': 'background-color: rgba(245, 158, 11, 0.16); color: #D97706;',
+        'Block': 'background-color: rgba(239, 68, 68, 0.15); color: #DC2626;',
+        'Blocked': 'background-color: rgba(239, 68, 68, 0.15); color: #DC2626;',
+        'Overdue': 'background-color: rgba(239, 68, 68, 0.15); color: #DC2626;',
+        'Invalid Rumus': 'background-color: rgba(220, 38, 38, 0.14); color: #DC2626;',
+        'Invalid': 'background-color: rgba(220, 38, 38, 0.14); color: #DC2626;',
+        'On Going': 'background-color: rgba(37, 99, 235, 0.12); color: #2563EB;',
+        'To Do': 'background-color: rgba(124, 58, 237, 0.12); color: #7C3AED;',
+        'No Data': 'background-color: rgba(156, 163, 175, 0.16); color: #6B7280;',
+        'Auto': 'background-color: rgba(156, 163, 175, 0.14); color: #6B7280;'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="${map[statusText] || map['Auto']}">${statusText}</span>`;
+    }
+
+    // ============================================================================
+    // 10. VIEW NAVIGATION, FILTERS & THEME SWITCHERS
+    // ============================================================================
+    function syncNavPills() {
+      document.querySelectorAll('.view-pill').forEach(btn => {
+        const act = btn.dataset.view === viewState.activeView;
+        btn.style.backgroundColor = act ? 'var(--accent-blue)' : 'transparent';
+        btn.style.color = act ? '#FFFFFF' : 'var(--ink-secondary)';
+      });
+
+      document.querySelectorAll('.div-pill').forEach(btn => {
+        const act = btn.dataset.div === viewState.division;
+        btn.style.backgroundColor = act ? 'var(--bg-surface)' : 'transparent';
+        btn.style.color = act ? 'var(--ink-primary)' : 'var(--ink-secondary)';
+      });
+
+      document.querySelectorAll('.kstat-pill').forEach(btn => {
+        const act = btn.dataset.kstat === viewState.kpiStatusFilter;
+        btn.style.backgroundColor = act ? 'var(--bg-surface)' : 'transparent';
+        btn.style.color = act ? 'var(--ink-primary)' : 'var(--ink-secondary)';
+      });
+
+      document.querySelectorAll('.global-dur-pill').forEach(btn => {
+        const act = btn.dataset.gdur === viewState.globalDuration;
+        btn.style.backgroundColor = act ? 'var(--bg-surface)' : 'transparent';
+        btn.style.color = act ? 'var(--ink-primary)' : 'var(--ink-secondary)';
+      });
+    }
+
+    function setActiveView(view) {
+      viewState.activeView = view;
+      document.getElementById('viewBeranda').classList.toggle('hidden', view !== 'beranda');
+      document.getElementById('viewAudit').classList.toggle('hidden', view !== 'audit');
+      syncNavPills();
+      if (view === 'audit') renderAuditSection();
+    }
+
+    function setDivision(div) {
+      viewState.division = div;
+      syncNavPills();
+      renderAllSections();
+    }
+
+    function setKpiStatusFilter(stat) {
+      viewState.kpiStatusFilter = stat;
+      syncNavPills();
+      renderKpiMountainList();
+    }
+
+    function setGlobalDuration(dur) {
+      viewState.globalDuration = dur;
+      viewState.perKpiDuration = {};
+      viewState.hoveredPoint = {};
+      syncNavPills();
+      renderKpiMountainList();
+    }
+
+    function setSingleKpiDuration(kpiId, dur) {
+      viewState.perKpiDuration[kpiId] = dur;
+      delete viewState.hoveredPoint[kpiId];
+      renderKpiMountainList();
+    }
+
+    function toggleTheme() {
+      viewState.theme = viewState.theme === 'light' ? 'dark' : 'light';
+      const isDark = viewState.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('themeIconText').textContent = isDark ? 'Gelap' : 'Terang';
+      document.getElementById('themeDot').className = `w-2 h-2 rounded-full ${isDark ? 'bg-blue-400' : 'bg-amber-400'}`;
+      renderKpiMountainList();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.classList.add('opacity-0', 'translate-y-2'), 2400);
+    }
+
+    // ============================================================================
+    // 11. RENDER TOP 4-CARD PULSE STRIP
+    // ============================================================================
+    function renderPulseStrip() {
+      const kpis = viewState.liveKpis.filter(k => viewState.division === 'Semua' || k.division === viewState.division);
+      const projs = viewState.liveProjects.filter(p => viewState.division === 'Semua' || p.division === viewState.division);
+
+      const evals = kpis.map(evaluateKpi);
+      const noDataCount = evals.filter(e => e.status === 'No Data').length;
+      const invalidCount = evals.filter(e => e.status === 'Invalid').length;
+      const validEvals = evals.filter(e => e.status !== 'Invalid' && e.status !== 'No Data');
+
+      const onTrackCount = validEvals.filter(e => e.status === 'On Track').length;
+      const warnCount = validEvals.filter(e => e.status === 'Warning').length;
+      const blockKpiCount = validEvals.filter(e => e.status === 'Block').length;
+
+      const onGoingProj = projs.filter(p => p.systemStatus === 'On Going').length;
+      const overdueProj = projs.filter(p => p.systemStatus === 'Overdue').length;
+      const atRiskProj = projs.filter(p => p.systemStatus === 'At Risk').length;
+      const blockedProj = projs.filter(p => p.systemStatus === 'Blocked').length;
+
+      const hasAnyData = validEvals.length > 0 || projs.length > 0;
+
+      // Card 1: Perlu Tindakan
+      if (!hasAnyData) {
+        document.getElementById('pulseActionInt').textContent = '—';
+        document.getElementById('pulseActionSub').textContent = '— Overdue · — Blocked · — KPI Block';
+      } else {
+        const actionTotal = overdueProj + blockedProj + blockKpiCount;
+        document.getElementById('pulseActionInt').textContent = actionTotal;
+        document.getElementById('pulseActionSub').textContent = `${overdueProj} Overdue · ${blockedProj} Blocked · ${blockKpiCount} KPI Block`;
+      }
+
+      // Card 2: KPI Tervalidasi
+      if (validEvals.length === 0) {
+        document.getElementById('pulseKpiClaim').textContent = 'Sheet Klaim: —';
+        document.getElementById('pulseKpiInt').textContent = '—';
+        document.getElementById('pulseKpiDec').textContent = '';
+        document.getElementById('pulseKpiRatio').textContent = '0 / 0 Valid';
+        document.getElementById('pulseKpiSub').textContent = '— On Track · — Warning · — Block';
+      } else {
+        const sheetGreenCount = kpis.filter(k => /green|on\s*track/i.test(k.sheetStatus)).length;
+        const sheetClaimPct = kpis.length ? Math.round((sheetGreenCount / kpis.length) * 100) : 0;
+        document.getElementById('pulseKpiClaim').textContent = `Sheet Klaim: ${sheetClaimPct}%`;
+
+        const kpiRate = ((onTrackCount / validEvals.length) * 100).toFixed(1);
+        const [kInt, kDec] = kpiRate.split('.');
+        document.getElementById('pulseKpiInt').textContent = kInt;
+        document.getElementById('pulseKpiDec').textContent = `.${kDec}%`;
+        document.getElementById('pulseKpiRatio').textContent = `${onTrackCount} / ${validEvals.length} Valid`;
+        document.getElementById('pulseKpiSub').textContent = `${onTrackCount} On Track · ${warnCount} Warning · ${blockKpiCount} Block`;
+      }
+
+      // Card 3: Data Coverage
+      document.getElementById('pulseCovTotal').textContent = `${kpis.length} Indikator`;
+      if (validEvals.length === 0 && invalidCount === 0) {
+        document.getElementById('pulseCovInt').textContent = '—';
+        document.getElementById('pulseCovDec').textContent = '';
+        document.getElementById('pulseCovRatio').textContent = `0 / ${kpis.length} Valid`;
+        document.getElementById('pulseCovSub').textContent = `0 Anomali · ${noDataCount} No Data`;
+      } else {
+        const covRate = kpis.length ? ((validEvals.length / kpis.length) * 100).toFixed(1) : '0.0';
+        const [cInt, cDec] = covRate.split('.');
+        document.getElementById('pulseCovInt').textContent = cInt;
+        document.getElementById('pulseCovDec').textContent = `.${cDec}%`;
+        document.getElementById('pulseCovRatio').textContent = `${validEvals.length} / ${kpis.length} Valid`;
+        document.getElementById('pulseCovSub').textContent = `${invalidCount} Anomali · ${noDataCount} No Data`;
+      }
+
+      // Card 4: Proyek Aktif
+      if (projs.length === 0) {
+        document.getElementById('pulseProjTotal').textContent = '— Total';
+        document.getElementById('pulseProjInt').textContent = '—';
+        document.getElementById('pulseProjSub').textContent = '— Overdue · — At Risk · — Blocked';
+      } else {
+        document.getElementById('pulseProjTotal').textContent = `${projs.length} Total`;
+        document.getElementById('pulseProjInt').textContent = onGoingProj;
+        document.getElementById('pulseProjSub').textContent = `${overdueProj} Overdue · ${atRiskProj} At Risk · ${blockedProj} Blocked`;
+      }
+    }
+
+    // ============================================================================
+    // 12. RENDER INTERACTIVE 7-PERSON PORTRAIT STRIP & INLINE TASK PANEL
+    // ============================================================================
+    function togglePersonSelection(empId) {
+      viewState.selectedPersonId = viewState.selectedPersonId === empId ? null : empId;
+      renderTeamSection();
+    }
+
+    function renderTeamSection() {
+      const grid = document.getElementById('teamPersonGrid');
+      const allItems = [...viewState.liveProjects, ...viewState.liveTasks];
+
+      grid.innerHTML = TEAM_MEMBERS.map(emp => {
+        const isSelected = viewState.selectedPersonId === emp.id;
+        const isDimmed = viewState.division !== 'Semua' && emp.division !== viewState.division;
+        const picItems = allItems.filter(p => p.pic === emp.id);
+        const supportItems = allItems.filter(p => p.pic !== emp.id && p.team && p.team.includes(emp.id));
+        const totalAssigned = picItems.length + supportItems.length;
+        const hasRisk = [...picItems, ...supportItems].some(p => ['Overdue', 'Blocked', 'At Risk'].includes(p.systemStatus));
+
+        return `
+          <button type="button" onclick="togglePersonSelection('${emp.id}')"
+            style="background-color: var(--bg-surface); border-color: var(--border-hairline); opacity: ${isDimmed && !isSelected ? '0.45' : '1'};"
+            class="border rounded-2xl p-3 text-left transition-all hover:-translate-y-0.5 flex flex-col justify-between gap-2.5 ${isSelected ? 'person-card-active' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              ${renderPersonPortraitSvg(emp, 'w-12 h-12')}
+              <span class="font-metric text-[11px] font-bold px-2 py-0.5 rounded-full ${totalAssigned === 0 ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400' : hasRisk ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-blue-500/12 text-blue-600 dark:text-blue-400'}">
+                ${totalAssigned} Tugas
+              </span>
+            </div>
+            <div>
+              <div class="font-semibold text-[13px] leading-snug truncate" style="color: var(--ink-primary);">${emp.name}</div>
+              <div class="text-[11px] font-medium truncate mt-0.5" style="color: var(--ink-muted);">${emp.division}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const panel = document.getElementById('selectedPersonPanel');
+      if (!viewState.selectedPersonId) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+
+      const emp = EMP_MAP[viewState.selectedPersonId];
+      if (!emp) return;
+
+      const picProjects = allItems.filter(p => p.pic === emp.id);
+      const supportProjects = allItems.filter(p => p.pic !== emp.id && p.team && p.team.includes(emp.id));
+
+      panel.classList.remove('hidden');
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b" style="border-color: var(--border-hairline);">
+          <div class="flex items-center gap-3">
+            ${renderPersonPortraitSvg(emp, 'w-10 h-10')}
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-heading font-bold text-base">${emp.name}</h3>
+                <span class="font-metric text-[10.5px] font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--bg-surface); color: var(--ink-secondary);">${emp.id} · ${emp.division}</span>
+              </div>
+              <p class="text-[11px]" style="color: var(--ink-secondary);">${picProjects.length} PIC Utama · ${supportProjects.length} Anggota Pendukung</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="togglePersonSelection('${emp.id}')" class="h-8 px-3 rounded-full border text-xs font-semibold hover:opacity-80 transition" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-secondary);">
+            Tutup Panel ✕
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ink-muted);">PIC Utama (${picProjects.length})</span>
+            </div>
+            <div class="space-y-2">
+              ${picProjects.length ? picProjects.map(p => renderReadOnlyProjectCard(p, 'PIC Utama')).join('') : `<div class="p-4 rounded-xl border text-center text-xs" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-muted);">${viewState.isConnected ? 'Tidak ada proyek/tugas sebagai PIC Utama.' : 'Menunggu data CSV dari Google Sheet.'}</div>`}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ink-muted);">Anggota Pendukung (${supportProjects.length})</span>
+            </div>
+            <div class="space-y-2">
+              ${supportProjects.length ? supportProjects.map(p => renderReadOnlyProjectCard(p, 'Anggota Pendukung')).join('') : `<div class="p-4 rounded-xl border text-center text-xs" style="background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--ink-muted);">${viewState.isConnected ? 'Tidak ada proyek sebagai Anggota Pendukung.' : 'Menunggu data CSV dari Google Sheet.'}</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReadOnlyProjectCard(p, roleTag) {
+      const daysText = p.systemStatus === 'Done'
+        ? 'Selesai'
+        : p.deadline === '—'
+          ? 'Tanpa tenggat'
+          : p.daysLeft < 0
+            ? `Lewat ${Math.abs(p.daysLeft)} hari`
+            : `Sisa ${p.daysLeft} hari`;
+
+      const daysColor = p.systemStatus === 'Done'
+        ? '#059669'
+        : p.daysLeft < 0
+          ? '#DC2626'
+          : p.daysLeft <= 5 && p.deadline !== '—'
+            ? '#D97706'
+            : 'var(--ink-secondary)';
+
+      return `
+        <div class="p-3 rounded-xl border flex flex-col gap-2" style="background-color: var(--bg-surface); border-color: var(--border-hairline);">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-xs">${p.name}</span>
+                <span class="text-[10.5px] px-2 py-0.5 rounded-full font-medium" style="background-color: var(--bg-subtle); color: var(--ink-secondary);">${p.division} · ${p.priority}</span>
+              </div>
+              <div class="font-metric text-[11px] mt-0.5" style="color: var(--ink-secondary);">
+                ${p.start} – ${p.deadline} · <span class="font-semibold" style="color: ${daysColor};">${daysText}</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-1">
+              ${statusPillHtml(p.systemStatus)}
+              ${p.override && p.override !== 'Auto' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background-color: rgba(124, 58, 237, 0.12); color: #7C3AED;">Override: ${p.override}</span>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1.5 border-t text-[11px]" style="border-color: var(--border-hairline);">
+            <span style="color: var(--ink-muted);">${p.anomalyNote || `${roleTag} · PIC: ${EMP_MAP[p.pic]?.name || p.pic}`}</span>
+            ${p.link ? `<a href="${p.link}" target="_blank" rel="noopener noreferrer" class="font-semibold hover:underline shrink-0" style="color: var(--accent-blue);">Buka Deliverable ↗</a>` : `<span style="color: var(--ink-muted);">—</span>`}
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // 13. RENDER ELONGATED MOUNTAIN-STYLE GRADIENT AREA LINE CHARTS
+    // ============================================================================
+    function renderKpiMountainList() {
+      const filtered = viewState.liveKpis.filter(kpi => {
+        const divMatch = viewState.division === 'Semua' || kpi.division === viewState.division;
+        if (!divMatch) return false;
+        const evalRes = evaluateKpi(kpi);
+        return viewState.kpiStatusFilter === 'Semua' || evalRes.status === viewState.kpiStatusFilter;
+      });
+
+      const container = document.getElementById('kpiMountainList');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card p-8 text-center text-xs" style="color: var(--ink-muted);">Tidak ada KPI pada filter yang dipilih.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(kpi => {
+        const evalRes = evaluateKpi(kpi);
+        const dur = viewState.perKpiDuration[kpi.id] || viewState.globalDuration;
+        const { intPart, decPart } = formatSplitHeadline(kpi);
+
+        const palette = {
+          'On Track': { stroke: '#10B981', stopTop: '#10B981' },
+          'Warning': { stroke: '#F59E0B', stopTop: '#F59E0B' },
+          'Block': { stroke: '#EF4444', stopTop: '#EF4444' },
+          'Invalid': { stroke: '#DC2626', stopTop: '#DC2626' },
+          'No Data': { stroke: '#9CA3AF', stopTop: '#9CA3AF' }
+        }[evalRes.status] || { stroke: '#2563EB', stopTop: '#2563EB' };
+
+        const flowText = kpi.flow || '—';
+        const imprText = kpi.improvement || '—';
+        const flowPositive = flowText.startsWith('+') && flowText !== '+0.0%';
+        const flowNegative = flowText.startsWith('-');
+        const flowColor = flowPositive ? '#059669' : flowNegative ? '#DC2626' : 'var(--ink-secondary)';
+
+        return `
+          <div class="card p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-4">
+            <!-- Left Metric & Metadata Block (30%) -->
+            <div class="lg:w-[30%] shrink-0 flex flex-col justify-between gap-2.5 lg:pr-4 lg:border-r" style="border-color: var(--border-hairline);">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-metric text-[10.5px] font-bold" style="color: var(--accent-blue);">${kpi.id}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium" style="background-color: var(--bg-subtle); color: var(--ink-secondary);">${kpi.division}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium" style="background-color: var(--bg-subtle); color: var(--ink-secondary);">${kpi.unitPeriod}</span>
+                </div>
+                <h3 class="font-heading font-bold text-[16px] leading-snug mt-1">${kpi.title}</h3>
+                <div class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">
+                  Target: <span class="font-metric font-semibold">${kpi.target !== null ? formatValue(kpi.target, kpi.format) : '—'}</span> · Sheet: <span class="font-semibold">${kpi.sheetStatus || '—'}</span>
+                </div>
+              </div>
+
+              <div class="flex items-end justify-between gap-2 pt-1">
+                <div>
+                  <div class="font-metric font-bold text-[25px] leading-none">
+                    <span>${intPart}</span><span style="color: var(--ink-muted);">${decPart}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                    <span class="font-metric text-[10.5px] font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: ${flowColor};">Flow ${flowText}</span>
+                    <span class="font-metric text-[10.5px] font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--ink-secondary);">Impr ${imprText}</span>
+                  </div>
+                </div>
+                <div class="shrink-0">${statusPillHtml(evalRes.badgeText)}</div>
+              </div>
+            </div>
+
+            <!-- Right Elongated Mountain-Style Gradient Area Chart (70%) -->
+            <div class="lg:w-[70%] flex-1 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3 text-[11px]" style="color: var(--ink-secondary);">
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${palette.stroke};"></span>
+                    <span>Alur ${dur}</span>
+                  </span>
+                  <span class="font-metric text-[10.5px]" style="color: var(--ink-muted);">
+                    Prev: ${kpi.prev !== null ? formatValue(kpi.prev, kpi.format) : '—'} · Curr: ${kpi.current !== null ? formatValue(kpi.current, kpi.format) : '—'}
+                  </span>
+                </div>
+
+                <!-- Individual Card Granularity Toggle (Weekly | Monthly | Annually) -->
+                <div class="flex items-center gap-0.5 p-0.5 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+                  ${['Weekly', 'Monthly', 'Annually'].map(opt => {
+                    const isAct = dur === opt;
+                    return `<button type="button" onclick="setSingleKpiDuration('${kpi.id}', '${opt}')" class="px-2.5 py-0.5 rounded-full font-metric text-[10.5px] font-semibold transition" style="background-color: ${isAct ? 'var(--accent-blue)' : 'transparent'}; color: ${isAct ? '#FFFFFF' : 'var(--ink-secondary)'};">${opt}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div id="chart-wrap-${kpi.id}" class="relative w-full h-[146px] select-none">
+                ${buildMountainSvg(kpi, dur, palette)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildMountainSvg(kpi, dur, palette) {
+      const labels = dur === 'Weekly' ? kpi.weeklyLabels : dur === 'Monthly' ? kpi.monthlyLabels : kpi.annuallyLabels;
+      const values = dur === 'Weekly' ? kpi.weekly : dur === 'Monthly' ? kpi.monthly : kpi.annually;
+      const W = 860, H = 146, padL = 18, padR = 18, padT = 18, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const baseY = padT + plotH;
+
+      const validNums = values.filter(v => v !== null && v !== undefined);
+      const targetNum = !kpi.isFormulaAnomaly && kpi.target !== null ? Number(kpi.target) : null;
+      const scaleInputs = targetNum !== null ? [...validNums, targetNum] : [...validNums];
+
+      let minVal = scaleInputs.length ? Math.min(...scaleInputs) : 0;
+      let maxVal = scaleInputs.length ? Math.max(...scaleInputs) : 100;
+      if (minVal === maxVal) {
+        minVal = 0;
+        maxVal = maxVal === 0 ? 10 : maxVal * 1.25;
+      } else {
+        const span = maxVal - minVal;
+        minVal = Math.max(0, minVal - span * 0.18);
+        maxVal = maxVal + span * 0.18;
+      }
+
+      const toY = (v) => padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+      const targetY = targetNum !== null ? toY(targetNum) : null;
+
+      const allPts = values.map((v, i) => {
+        const x = padL + (i / Math.max(1, values.length - 1)) * plotW;
+        const y = v !== null && v !== undefined ? toY(v) : null;
+        return { x, y, v, lbl: labels[i] || `P${i + 1}`, i };
+      });
+
+      const activePts = allPts.filter(p => p.y !== null);
+
+      let ridgePath = '';
+      let areaPath = '';
+      if (activePts.length > 0) {
+        ridgePath = `M ${activePts[0].x.toFixed(1)} ${activePts[0].y.toFixed(1)}`;
+        for (let i = 0; i < activePts.length - 1; i++) {
+          const p0 = activePts[i === 0 ? i : i - 1];
+          const p1 = activePts[i];
+          const p2 = activePts[i + 1];
+          const p3 = activePts[i + 2 < activePts.length ? i + 2 : i + 1];
+
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = Math.min(baseY, Math.max(padT, p1.y + (p2.y - p0.y) / 6));
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = Math.min(baseY, Math.max(padT, p2.y - (p3.y - p1.y) / 6));
+
+          ridgePath += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+        areaPath = `${ridgePath} L ${activePts[activePts.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${activePts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
+      }
+
+      const gradId = `mtnGrad-${kpi.id}-${dur}`;
+      const hovIdx = viewState.hoveredPoint[kpi.id];
+      const hasHover = hovIdx !== undefined && hovIdx !== null;
+      const lastActiveIdx = activePts.length ? activePts[activePts.length - 1].i : -1;
+
+      const hoverCrosshair = hasHover && allPts[hovIdx]
+        ? `<line x1="${allPts[hovIdx].x.toFixed(1)}" y1="${padT}" x2="${allPts[hovIdx].x.toFixed(1)}" y2="${baseY}" stroke="${palette.stroke}" stroke-width="1.3" stroke-dasharray="3 3" />`
+        : '';
+
+      const nodesSvg = allPts.map(p => {
+        const isLast = p.i === lastActiveIdx;
+        const isHov = p.i === hovIdx;
+        const dimOpacity = hasHover && !isHov ? 0.35 : 1;
+        const hitW = plotW / allPts.length;
+        const isNull = p.y === null;
+
+        const pointGraphic = isNull
+          ? `<circle cx="${p.x.toFixed(1)}" cy="${baseY - 6}" r="2.2" fill="var(--ink-muted)" opacity="0.32" />`
+          : `
+            ${isHov || isLast ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isHov ? 9.5 : 8}" fill="${palette.stroke}" fill-opacity="0.18" />` : ''}
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isHov ? 5.2 : isLast ? 4.2 : 3}" fill="#FFFFFF" stroke="${palette.stroke}" stroke-width="${isHov || isLast ? 2.5 : 2}" opacity="${dimOpacity}" style="transition: opacity 0.14s ease;" />
+          `;
+
+        return `
+          <g class="cursor-pointer"
+             onmouseenter="handleMountainHover(event, '${kpi.id}', '${dur}', ${p.i})"
+             onmousemove="moveMountainTooltip(event)"
+             onmouseleave="handleMountainLeave('${kpi.id}', '${dur}')">
+            <rect x="${(p.x - hitW / 2).toFixed(1)}" y="${padT - 8}" width="${hitW.toFixed(1)}" height="${plotH + 30}" fill="transparent" />
+            ${pointGraphic}
+            <text x="${p.x.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="${isHov || isLast ? 'var(--ink-primary)' : 'var(--ink-muted)'}" font-size="10" font-weight="${isHov || isLast ? '600' : '400'}" font-family="Poppins">${p.lbl}</text>
+          </g>
+        `;
+      }).join('');
+
+      const targetLineSvg = targetY !== null
+        ? `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="var(--ink-muted)" stroke-width="1" stroke-dasharray="4 4" opacity="0.65" />`
+        : '';
+
+      const emptyHelperText = activePts.length === 0
+        ? `<text x="${W / 2}" y="${padT + plotH / 2 - 2}" text-anchor="middle" fill="var(--ink-muted)" font-size="11" font-family="Poppins">Belum ada data aktual · Hubungkan Tautan CSV Google Sheet</text>`
+        : '';
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="${palette.stopTop}" stop-opacity="0" />
+              <stop offset="100%" stop-color="${palette.stopTop}" stop-opacity="0.36" />
+            </linearGradient>
+          </defs>
+
+          <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="var(--border-hairline)" stroke-width="1" />
+          ${targetLineSvg}
+          ${emptyHelperText}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#${gradId})" pointer-events="none" />` : ''}
+          ${ridgePath ? `<path d="${ridgePath}" fill="none" stroke="${palette.stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />` : ''}
+          ${hoverCrosshair}
+          ${nodesSvg}
+        </svg>
+      `;
+    }
+
+    function handleMountainHover(e, kpiId, dur, idx) {
+      viewState.hoveredPoint[kpiId] = idx;
+      const kpi = viewState.liveKpis.find(k => k.id === kpiId);
+      if (!kpi) return;
+
+      const evalRes = evaluateKpi(kpi);
+      const palette = {
+        'On Track': { stroke: '#10B981', stopTop: '#10B981' },
+        'Warning': { stroke: '#F59E0B', stopTop: '#F59E0B' },
+        'Block': { stroke: '#EF4444', stopTop: '#EF4444' },
+        'Invalid': { stroke: '#DC2626', stopTop: '#DC2626' },
+        'No Data': { stroke: '#9CA3AF', stopTop: '#9CA3AF' }
+      }[evalRes.status] || { stroke: '#2563EB', stopTop: '#2563EB' };
+
+      const wrap = document.getElementById(`chart-wrap-${kpiId}`);
+      if (wrap) wrap.innerHTML = buildMountainSvg(kpi, dur, palette);
+
+      const labels = dur === 'Weekly' ? kpi.weeklyLabels : dur === 'Monthly' ? kpi.monthlyLabels : kpi.annuallyLabels;
+      const values = dur === 'Weekly' ? kpi.weekly : dur === 'Monthly' ? kpi.monthly : kpi.annually;
+      const val = values[idx];
+      const lbl = labels[idx] || `P${idx + 1}`;
+
+      const tip = document.getElementById('floatingTooltip');
+      if (val === null || val === undefined) {
+        tip.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-semibold">${lbl}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background-color: var(--bg-subtle); color: var(--ink-muted);">No Data</span>
+          </div>
+        `;
+      } else {
+        tip.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="font-semibold">${lbl}</span>
+            <span class="font-metric font-bold">${formatValue(val, kpi.format)}</span>
+            <span class="font-metric" style="color: var(--ink-muted);">Target ${kpi.target !== null ? formatValue(kpi.target, kpi.format) : '—'}</span>
+          </div>
+        `;
+      }
+      tip.classList.remove('hidden');
+      moveMountainTooltip(e);
+    }
+
+    function moveMountainTooltip(e) {
+      const tip = document.getElementById('floatingTooltip');
+      const left = Math.min(window.innerWidth - 290, Math.max(12, e.clientX + 14));
+      const top = Math.max(12, e.clientY - 40);
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function handleMountainLeave(kpiId, dur) {
+      delete viewState.hoveredPoint[kpiId];
+      document.getElementById('floatingTooltip').classList.add('hidden');
+      const kpi = viewState.liveKpis.find(k => k.id === kpiId);
+      if (!kpi) return;
+      const evalRes = evaluateKpi(kpi);
+      const palette = {
+        'On Track': { stroke: '#10B981', stopTop: '#10B981' },
+        'Warning': { stroke: '#F59E0B', stopTop: '#F59E0B' },
+        'Block': { stroke: '#EF4444', stopTop: '#EF4444' },
+        'Invalid': { stroke: '#DC2626', stopTop: '#DC2626' },
+        'No Data': { stroke: '#9CA3AF', stopTop: '#9CA3AF' }
+      }[evalRes.status] || { stroke: '#2563EB', stopTop: '#2563EB' };
+      const wrap = document.getElementById(`chart-wrap-${kpiId}`);
+      if (wrap) wrap.innerHTML = buildMountainSvg(kpi, dur, palette);
+    }
+
+    // ============================================================================
+    // 14. RENDER SECONDARY VIEW: DIAGNOSTICS, ANOMALY AUDIT & PORTFOLIO TABLE
+    // ============================================================================
+    function renderAuditSection() {
+      // 1. Diagnostics Grid
+      const diagConfig = [
+        { key: 'kpiTracker', title: 'KPI Tracker' },
+        { key: 'masterProjects', title: 'Master Projects' },
+        { key: 'onGoingProjects', title: 'On Going Projects' },
+        { key: 'filteredTasks', title: 'Filtered Tasks' }
+      ];
+
+      document.getElementById('csvDiagnosticsGrid').innerHTML = diagConfig.map(item => {
+        const d = viewState.diagnostics[item.key];
+        const badgeColor = d.status === 'Terhubung'
+          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+          : d.status === 'Gagal'
+            ? 'bg-red-500/12 text-red-600 dark:text-red-400'
+            : 'bg-slate-500/12 text-slate-600 dark:text-slate-400';
+
+        return `
+          <div class="p-3 rounded-xl border space-y-1.5" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold">${item.title}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeColor}">${d.status}</span>
+            </div>
+            <div class="font-metric text-[11px]" style="color: var(--ink-secondary);">
+              ${d.status === 'Terhubung' ? `Baris Header: #${d.headerRow} · ${d.rowCount} Baris Data` : d.error || 'Tautan CSV belum dimasukkan'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Anomaly Audit Cards
+      const anomalies = viewState.liveAnomalies;
+      document.getElementById('anomalySectionTitle').textContent = `Audit Anomali Otomatis (${anomalies.length})`;
+      document.getElementById('anomalyCardsGrid').innerHTML = anomalies.length
+        ? anomalies.map(a => `
+            <div class="p-3 rounded-xl border space-y-1" style="background-color: var(--bg-subtle); border-color: var(--border-hairline);">
+              <div class="font-metric font-bold ${a.severity === 'red' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'}">${a.code}</div>
+              <div class="font-semibold">${a.title}</div>
+              <div class="text-[11px]" style="color: var(--ink-secondary);">${a.detail}</div>
+            </div>
+          `).join('')
+        : `<div class="col-span-full p-4 rounded-xl border text-center text-xs" style="background-color: var(--bg-subtle); border-color: var(--border-hairline); color: var(--ink-muted);">
+             ${viewState.isConnected ? 'Tidak ditemukan anomali rumus atau jadwal pada data CSV saat ini.' : 'Belum ada data CSV yang terhubung untuk diaudit.'}
+           </div>`;
+
+      // 3. Portfolio Table
+      const filtered = viewState.liveProjects.filter(p => viewState.division === 'Semua' || p.division === viewState.division);
+      document.getElementById('portfolioSectionTitle').textContent = `Portofolio Proyek (${filtered.length})`;
+
+      const tbody = document.getElementById('projectAuditTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-xs" style="color: var(--ink-muted);">
+              ${viewState.isConnected ? 'Tidak ada proyek pada filter divisi ini.' : 'Belum ada data proyek · Hubungkan Master Projects / On Going Projects CSV.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const picObj = EMP_MAP[p.pic];
+        const teamNames = p.teamLabel || (p.team && p.team.length ? p.team.map(id => EMP_MAP[id]?.name.split(' ')[0] || id).join(', ') : '—');
+        return `
+          <tr class="hover:opacity-90">
+            <td class="py-3 pr-3">
+              <div class="font-semibold">${p.name}</div>
+              ${p.anomalyNote ? `<div class="text-[10.5px] text-amber-600 dark:text-amber-400 mt-0.5">${p.anomalyNote}</div>` : `<div class="text-[10.5px]" style="color: var(--ink-muted);">Created ${p.created}</div>`}
+            </td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium" style="background-color: var(--bg-subtle);">${p.division}</span>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-medium">${picObj?.name || p.pic}</div>
+              <div class="font-metric text-[10px]" style="color: var(--ink-muted);">${p.pic}</div>
+            </td>
+            <td class="py-3 px-3 text-[11px]" style="color: var(--ink-secondary);">${teamNames}</td>
+            <td class="py-3 px-3 font-metric text-[11px]">
+              <div>${p.start}</div>
+              <div style="color: var(--ink-muted);">→ ${p.deadline}</div>
+            </td>
+            <td class="py-3 px-3">${statusPillHtml(p.systemStatus)}</td>
+            <td class="py-3 px-3">${statusPillHtml(p.override || 'Auto')}</td>
+            <td class="py-3 pl-3 text-right">
+              ${p.link ? `<a href="${p.link}" target="_blank" rel="noopener noreferrer" class="font-semibold hover:underline" style="color: var(--accent-blue);">Link ↗</a>` : `<span style="color: var(--ink-muted);">—</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAllSections() {
+      renderPulseStrip();
+      renderTeamSection();
+      renderKpiMountainList();
+      if (viewState.activeView === 'audit') renderAuditSection();
+    }
+
+    // ============================================================================
+    // 15. INITIALIZE READ-ONLY CSV MONITOR
+    // ============================================================================
+    function bootCsvMonitor() {
+      loadSavedCsvUrls();
+      syncNavPills();
+      renderAllSections();
+      syncAllCsvFeeds(false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootCsvMonitor);
+    } else {
+      bootCsvMonitor();
+    }
+  </script>
+</body>
+</html>
